@@ -9,7 +9,6 @@ use App\Models\Role;
 use App\Services\RoleService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 
 class RoleController extends Controller
 {
@@ -42,46 +41,36 @@ class RoleController extends Controller
     public function show(Role $role) {
         $this->authorize('view', $role);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'role was retrieved successfully!',
-            'data' => [
+        return ApiResponse::success(
+            'Role was retrieved successfully!',
+            [
                 'role' => $role->load('permissions'),
             ]
-        ],200);
+        );
     }
 
     public function update(UpdateRoleRequest $request, Role $role) : JsonResponse {
         $this->authorize('update', $role);
 
-        $data = $request->validated();
+        $role = $this->roleService->update(
+            $request->validated(),
+            $role
+        );
 
-        return DB::transaction(function() use ($data, $role) {
-            $role->update([
-                'name' => $data['name'],
-                'description' => $data['description'] ?? null,
-                'status' => $data['status'],
-            ]);
-
-            $role->permissions()->sync($data['permissions']);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Role has been updated!',
-                'data' => [
-                    'role' => $role->load('permissions'),
-                ]
-            ],201);
-        });
+        return ApiResponse::success(
+            'Role has been updated!',
+            [
+            'role' => $role->load('permissions'),
+            ],
+        );
     }
 
     public function destroy(Role $role) {
         $this->authorize('delete', $role);
         $role->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'role has been deleted successfully!',
-        ],200);
+        return ApiResponse::success(
+            'role has been deleted successfully!'
+        );
     }
 }
